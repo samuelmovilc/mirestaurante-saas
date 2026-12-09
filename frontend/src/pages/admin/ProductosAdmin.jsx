@@ -304,12 +304,64 @@ export default function ProductosAdmin() {
     } catch (err) { setProgreso(null); toast('No se pudo leer el archivo: ' + err.message, 'error') }
   }
 
+  // ================= EXPORTE DETALLADO (entradas y salidas de inventario) =================
+  const [exportando, setExportando] = useState(null) // { actual, total }
+  async function exportarDetallado() {
+    const controlados = productos.filter(p => p.controla_stock)
+    if (!controlados.length) return toast('Ningún producto tiene control de inventario activado', 'error')
+    try {
+      setExportando({ actual: 0, total: controlados.length })
+      const cats = Object.fromEntries(categorias.map(c => [c.id, c.nombre]))
+      const movs = []
+      let hecho = 0, posibleTruncado = false
+      const cola = [...controlados]
+      const worker = async () => {
+        while (cola.length) {
+          const p = cola.shift()
+          const r = await api.movimientosStock(p.id, 5000)
+          const lista = r.data || []
+          if (lista.length === 30) p._trunc = true
+          for (const m of lista) movs.push({ p, m })
+          setExportando({ actual: ++hecho, total: controlados.length })
+        }
+      }
+      await Promise.all([worker(), worker(), worker(), worker()])
+      posibleTruncado = controlados.some(p => p._trunc)
+      const f = (v) => v ? new Date(v).toLocaleString('es-CO') : ''
+      movs.sort((a, b) => new Date(a.m.created_at) - new Date(b.m.created_at) || a.m.id - b.m.id)
+      const filasMov = movs.map(({ p, m }) => [
+        f(m.created_at), p.nombre, cats[p.categoria_id] || '', TIPO_MOV[m.tipo] || m.tipo,
+        m.cantidad > 0 ? m.cantidad : '', m.cantidad < 0 ? -m.cantidad : '', m.stock_resultante,
+        m.pedido_numero ? '#' + m.pedido_numero : '', m.nota || '', m.usuario || '',
+      ])
+      const filasRes = controlados.map(p => {
+        const ms = movs.filter(x => x.p.id === p.id).map(x => x.m)
+        const ent = ms.filter(m => m.cantidad > 0).reduce((s, m) => s + m.cantidad, 0)
+        const sal = ms.filter(m => m.cantidad < 0).reduce((s, m) => s - m.cantidad, 0)
+        const ven = ms.filter(m => m.tipo === 'venta').reduce((s, m) => s - m.cantidad, 0)
+        return [p.nombre, cats[p.categoria_id] || '', ent, sal, ven, ent - sal, p.stock, p.stock_minimo || 0]
+      })
+      const XLSX = await import('xlsx')
+      const wb = XLSX.utils.book_new()
+      const wr = XLSX.utils.aoa_to_sheet([['Producto', 'Categoría', 'Entradas', 'Salidas', 'De las cuales ventas', 'Neto', 'Stock actual', 'Stock mínimo'], ...filasRes])
+      wr['!cols'] = [{ wch: 34 }, { wch: 18 }, { wch: 10 }, { wch: 10 }, { wch: 18 }, { wch: 8 }, { wch: 12 }, { wch: 12 }]
+      XLSX.utils.book_append_sheet(wb, wr, 'Resumen')
+      const wm = XLSX.utils.aoa_to_sheet([['Fecha', 'Producto', 'Categoría', 'Tipo', 'Entrada', 'Salida', 'Stock resultante', 'Pedido', 'Nota', 'Usuario'], ...filasMov])
+      wm['!cols'] = [{ wch: 20 }, { wch: 34 }, { wch: 18 }, { wch: 16 }, { wch: 9 }, { wch: 9 }, { wch: 16 }, { wch: 10 }, { wch: 36 }, { wch: 16 }]
+      XLSX.utils.book_append_sheet(wb, wm, 'Movimientos')
+      XLSX.writeFile(wb, `Exporte_detallado_inventario_${new Date().toISOString().slice(0, 10)}.xlsx`)
+      toast(posibleTruncado ? 'Exporte listo (algunos productos pueden mostrar solo sus últimos 30 movimientos)' : 'Exporte detallado descargado', 'success')
+    } catch (e) { toast(e.message, 'error') }
+    setExportando(null)
+  }
+
   return (
     <div>
       <ToastContainer />
       <div className="page-header">
         <div><h2>Productos</h2><p>Catálogo del menú.</p></div>
         <div className="page-actions">
+          <button className="btn btn-ghost" disabled={!!exportando} onClick={exportarDetallado}>{exportando ? `Exportando ${exportando.actual}/${exportando.total}…` : 'Exporte detallado'}</button>
           <button className="btn btn-ghost" onClick={descargarPlantilla}>Descargar plantilla Excel</button>
           <button className="btn btn-ghost" onClick={descargarCombos}>Descargar combos (Excel)</button>
           <button className="btn btn-dark" disabled={progreso && progreso.fase !== 'fin'} onClick={() => document.getElementById('csvImport').click()}>{progreso && progreso.fase !== 'fin' ? 'Cargando…' : 'Carga masiva (Excel)'}</button>

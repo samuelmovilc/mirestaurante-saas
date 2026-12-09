@@ -117,7 +117,7 @@ export const api = {
   updateProducto:  (id, data) => request(`/api/productos/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteProducto:  (id)   => request(`/api/productos/${id}`, { method: 'DELETE' }),
   ajustarStock:    (id, data) => request(`/api/productos/${id}/stock`, { method: 'POST', body: JSON.stringify(data) }),
-  movimientosStock: (id)  => request(`/api/productos/${id}/movimientos`),
+  movimientosStock: (id, limit) => request(`/api/productos/${id}/movimientos${limit ? '?limit=' + limit : ''}`),
   importProductos: (data) => request('/api/productos/importar', { method: 'POST', body: JSON.stringify({ productos: data }) }),
   uploadImage:     async (file) => {
     if (!file || !/^image\//.test(file.type)) throw new Error('Selecciona un archivo de imagen (JPG, PNG o WEBP)')

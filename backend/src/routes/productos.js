@@ -88,10 +88,11 @@ router.post('/:id/stock', authMiddleware, soloAdmin, async (req, res) => {
 
 router.get('/:id/movimientos', authMiddleware, async (req, res) => {
   try {
+    const limite = Math.min(Math.max(parseInt(req.query.limit) || 30, 1), 5000)
     const [rows] = await req.tenantPool.query(
       `SELECT m.*, pe.numero AS pedido_numero FROM stock_movimientos m
          LEFT JOIN pedidos pe ON pe.id = m.pedido_id
-        WHERE m.producto_id = ? ORDER BY m.id DESC LIMIT 30`, [req.params.id])
+        WHERE m.producto_id = ? ORDER BY m.id DESC LIMIT ${limite}`, [req.params.id])
     res.json({ success: true, data: rows })
   } catch (err) { res.status(500).json({ success: false, error: { message: err.message } }) }
 })
