@@ -4,7 +4,7 @@ import { jsPDF } from 'jspdf'
 import 'jspdf-autotable'
 import { api, fmt, fmtF, fechaLocal, sumarDias } from '../../lib/api'
 import { useToast } from '../../hooks/useToast'
-import { downloadCuadrePDF } from '../../lib/pdfHelpers'
+import { downloadCuadrePDF, downloadFacturaPDF } from '../../lib/pdfHelpers'
 import { codificarDescripcionGasto, parseGasto, desgloseCaja, ventasDelTurno } from '../../lib/cajaMetodos'
 
 export default function CajaAdmin() {
@@ -248,6 +248,29 @@ export default function CajaAdmin() {
   }
 
   // ================= UTILS =================
+  async function imprimirRecibo(v) {
+    try {
+      let detalle = [], ped = {}
+      if (v.pedido_id) {
+        try { const r = await api.getPedido(v.pedido_id); ped = r.data || {}; detalle = ped.detalle || [] } catch {}
+      }
+      const cfgRes = await api.getConfig().catch(() => ({ data: {} }))
+      const cfg = cfgRes.data || {}
+      const mps = String(v.metodos_resumen || '').split(' | ').filter(Boolean).map(t => {
+        const k = t.lastIndexOf(': $')
+        return k < 0 ? null : { metodo_nombre: t.slice(0, k), monto: parseFloat(t.slice(k + 3)) || 0 }
+      }).filter(Boolean)
+      await downloadFacturaPDF({
+        ...ped,
+        numero_pedido: ped.numero_pedido || ped.numero || v.numero || v.folio,
+        id: v.folio,
+        created_at: v.created_at,
+        nombre_cliente: v.cliente_nombre || ped.nombre_cliente || ped.cliente_nombre,
+        items: detalle,
+      }, mps, v.total, null, { ...cfg, nit_negocio: cfg.nit })
+    } catch (e) { toast(e.message || 'No se pudo generar el recibo', 'error') }
+  }
+
   async function anularVenta(id, folio) {
     if (!confirm(`¿Anular la venta ${folio}?`)) return
     try {
@@ -407,6 +430,7 @@ export default function CajaAdmin() {
                             <td style={{ fontSize: 12, padding: 8 }}>{v.folio} {v.estado === 'anulada' ? <span style={{ color: 'var(--red)', fontSize: 10 }}>(ANULADA)</span> : ''}</td>
                             <td style={{ fontSize: 12, padding: 8, textAlign: 'right', fontWeight: 600, color: v.estado === 'anulada' ? 'var(--text3)' : 'var(--vd)', textDecoration: v.estado === 'anulada' ? 'line-through' : 'none' }}>+ {fmt(v.total)}</td>
                             <td style={{ fontSize: 12, padding: 8, textAlign: 'center' }}>
+                              <button className="btn btn-ghost btn-xs" style={{ padding: '4px 8px', fontSize: 11 }} onClick={() => imprimirRecibo(v)}>🖨️ Recibo</button>
                               {v.estado !== 'anulada' && (
                                 <button className="btn btn-ghost btn-xs" style={{ padding: '4px 8px', color: 'var(--red)', fontSize: 11 }} onClick={() => anularVenta(v.id, v.folio)}>🚫 Anular</button>
                               )}
