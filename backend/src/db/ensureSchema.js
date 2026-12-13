@@ -26,15 +26,18 @@ const EXPECTED = {
     updated_at: 'TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
     editado_por: 'VARCHAR(100) NULL',
     editado_at:  'TIMESTAMP NULL',
+    telefono:    'VARCHAR(40) NULL',
+    direccion:   'VARCHAR(200) NULL',
   },
   configuracion: { slogan: 'VARCHAR(200) NULL' },
   categorias: {
     orden:  'INT NULL DEFAULT 0',
     activo: 'TINYINT(1) NULL DEFAULT 1',
+    icono:  'VARCHAR(20) NULL',
   },
   mesas:        { activo: 'TINYINT(1) NULL DEFAULT 1' },
-  vendedores:   { activo: 'TINYINT(1) NULL DEFAULT 1' },
-  metodos_pago: { activo: 'TINYINT(1) NULL DEFAULT 1' },
+  vendedores:   { activo: 'TINYINT(1) NULL DEFAULT 1', rol: "VARCHAR(40) NULL DEFAULT 'Vendedor'" },
+  metodos_pago: { activo: 'TINYINT(1) NULL DEFAULT 1', icono: 'VARCHAR(20) NULL' },
 }
 
 const done = new Map() // dbName -> Promise

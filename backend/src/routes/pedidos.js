@@ -193,8 +193,10 @@ router.post('/', async (req, res) => {
     const [[{ valor: numero }]] = await conn.query('SELECT valor FROM contadores WHERE nombre = "pedido"')
 
     const [result] = await conn.query(
-      'INSERT INTO pedidos (numero, cliente_nombre, mesa_id, vendedor_nombre, tipo, domicilio, observaciones) VALUES (?,?,?,?,?,?,?)',
-      [numero, cliente_nombre, tipo === 'mesa' ? (mesa_id || null) : null, vendedor_nombre, tipo, domicilio, observaciones]
+      'INSERT INTO pedidos (numero, cliente_nombre, mesa_id, vendedor_nombre, tipo, domicilio, observaciones, telefono, direccion) VALUES (?,?,?,?,?,?,?,?,?)',
+      [numero, cliente_nombre, tipo === 'mesa' ? (mesa_id || null) : null, vendedor_nombre, tipo, domicilio, observaciones,
+        tipo === 'domicilio' ? (String(req.body.telefono || '').trim().slice(0, 40) || null) : null,
+        tipo === 'domicilio' ? (String(req.body.direccion || '').trim().slice(0, 200) || null) : null]
     )
     const pedidoId = result.insertId
 
@@ -227,7 +229,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
     // Solo se actualizan los campos que llegan. Antes, editar los productos borraba el nombre del cliente,
     // la mesa, el vendedor y el tipo (llegaban sin definir y se guardaban como vacío).
     const sets = [], vals = []
-    for (const campo of ['cliente_nombre', 'mesa_id', 'vendedor_nombre', 'tipo', 'domicilio', 'observaciones']) {
+    for (const campo of ['cliente_nombre', 'mesa_id', 'vendedor_nombre', 'tipo', 'domicilio', 'observaciones', 'telefono', 'direccion']) {
       if (req.body[campo] !== undefined) { sets.push(`${campo} = ?`); vals.push(['mesa_id'].includes(campo) ? (req.body[campo] || null) : req.body[campo]) }
     }
     const [[actual]] = await conn.query('SELECT tipo, mesa_id FROM pedidos WHERE id = ? FOR UPDATE', [req.params.id])

@@ -452,6 +452,7 @@ export default function PedidosAdmin() {
                 <div>
                   <h3 style={{ fontSize: 18 }}>Pedido #{selPedido.numero_pedido}</h3>
                   <p>{selPedido.nombre_cliente || '—'} · {TIPO_LABEL[selPedido.tipo_pedido]}</p>
+                  {(selPedido.telefono || selPedido.direccion) && <p style={{ fontSize: 12 }}>{selPedido.telefono ? `📞 ${selPedido.telefono}` : ''}{selPedido.telefono && selPedido.direccion ? ' · ' : ''}{selPedido.direccion ? `📍 ${selPedido.direccion}` : ''}</p>}
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button className="btn btn-ghost btn-sm" style={{ color: 'var(--red)', background: 'rgba(239,68,68,0.1)' }}

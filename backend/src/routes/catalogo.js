@@ -73,9 +73,9 @@ function makeRouter(table, fields, opts = {}) {
 }
 
 // Exportar routers individuales para montarlos en server.js
-const categoriasRouter   = makeRouter('categorias',   ['nombre', 'orden', 'activo'])
+const categoriasRouter   = makeRouter('categorias',   ['nombre', 'orden', 'icono', 'activo'])
 const mesasRouter        = makeRouter('mesas',        ['nombre', 'activo'], { refs: { tabla: 'pedidos', col: 'mesa_id' } })
-const vendedoresRouter   = makeRouter('vendedores',   ['nombre', 'activo'])
-const metodosPagoRouter  = makeRouter('metodos_pago', ['nombre', 'tipo', 'activo'])
+const vendedoresRouter   = makeRouter('vendedores',   ['nombre', 'rol', 'activo'])
+const metodosPagoRouter  = makeRouter('metodos_pago', ['nombre', 'tipo', 'icono', 'activo'])
 
 module.exports = { categoriasRouter, mesasRouter, vendedoresRouter, metodosPagoRouter }
