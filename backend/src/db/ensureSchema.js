@@ -27,6 +27,7 @@ const EXPECTED = {
     editado_por: 'VARCHAR(100) NULL',
     editado_at:  'TIMESTAMP NULL',
   },
+  configuracion: { slogan: 'VARCHAR(200) NULL' },
   categorias: {
     orden:  'INT NULL DEFAULT 0',
     activo: 'TINYINT(1) NULL DEFAULT 1',
