@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import * as XLSX from 'xlsx'
 import { api, fmt, fechaLocal, sumarDias } from '../../lib/api'
 import { useToast } from '../../hooks/useToast'
@@ -11,6 +11,23 @@ export default function VentasDetalladas() {
   const [desde, setDesde] = useState(ayer)
   const [hasta, setHasta] = useState(ayer)
   const [categoria, setCategoria] = useState('')
+  const [turnoSel, setTurnoSel] = useState('')
+  const [turnos, setTurnos] = useState([])
+  useEffect(() => {
+    (async () => {
+      try {
+        const [h, a] = await Promise.all([api.getHistoricoCajas().catch(() => ({ data: [] })), api.getTurnoAbierto().catch(() => ({ data: null }))])
+        const lista = [...(h.data || [])]
+        if (a.data && !lista.some(t => t.id === a.data.id)) lista.unshift(a.data)
+        setTurnos(lista.sort((x, y) => y.id - x.id))
+      } catch {}
+    })()
+  }, [])
+  function elegirTurno(id) {
+    setTurnoSel(id)
+    const t = turnos.find(x => String(x.id) === String(id))
+    if (t) { setDesde(fechaLocal(new Date(t.fecha_apertura))); setHasta(fechaLocal(new Date(t.fecha_cierre || Date.now()))) }
+  }
   const [lineas, setLineas] = useState(null)
   const [progreso, setProgreso] = useState(null)
   const [nPedidos, setNPedidos] = useState(0)
@@ -20,39 +37,44 @@ export default function VentasDetalladas() {
     const dias = Math.round((new Date(hasta) - new Date(desde)) / 86400000) + 1
     if (dias > 62) return toast('El rango máximo es de 62 días', 'error')
     try {
-      setProgreso('Buscando pedidos…'); setLineas(null)
+      setProgreso('Buscando ventas…'); setLineas(null)
       const pr = await api.getProductos().catch(() => ({ data: [] }))
       const cat = Object.fromEntries((pr.data || []).map(p => [p.id, p.categoria_nombre || '']))
-      const porId = new Map()
-      // Se consulta un día extra al final porque el servidor puede guardar la hora en UTC
-      for (let d = desde; d <= sumarDias(hasta, 1); d = sumarDias(d, 1)) {
-        const r = await api.getPedidos({ fecha: d })
-        for (const p of r.data || []) porId.set(p.id, p)
-      }
-      const peds = [...porId.values()].filter(p => {
-        const f = fechaLocal(new Date(p.created_at))
-        return p.estado === 'entregado' && f >= desde && f <= hasta
+      const turno = turnos.find(x => String(x.id) === String(turnoSel))
+      const ini = turno ? new Date(turno.fecha_apertura).getTime() : -Infinity
+      const fin = turno ? (turno.fecha_cierre ? new Date(turno.fecha_cierre).getTime() : Infinity) : Infinity
+      // Una venta pertenece a un turno si se hizo entre su apertura y su cierre
+      const rv = await api.getVentas({ fecha_inicio: sumarDias(desde, -1), fecha_fin: sumarDias(hasta, 1) })
+      const ventas = (rv.data || []).filter(v => {
+        const t = new Date(v.created_at)
+        const f = fechaLocal(t)
+        return v.estado !== 'anulada' && f >= desde && f <= hasta && t.getTime() >= ini && t.getTime() <= fin
       })
-      setNPedidos(peds.length)
+      setNPedidos(ventas.length)
       const out = []
       let hecho = 0
-      const cola = [...peds]
+      const cola = [...ventas]
       const worker = async () => {
         while (cola.length) {
-          const p = cola.shift()
-          const r = await api.getPedido(p.id)
-          const f = new Date(p.created_at)
-          for (const it of r.data?.detalle || []) {
+          const v = cola.shift()
+          const f = new Date(v.created_at)
+          let det = []
+          if (v.pedido_id) { try { det = (await api.getPedido(v.pedido_id)).data?.detalle || [] } catch {} }
+          if (!det.length) det = [{ nombre_producto: '(sin detalle)', cantidad: 1, subtotal: v.total, precio_unitario: v.total }]
+          for (const it of det) {
             out.push({
-              fecha: fechaLocal(f), hora: f.toLocaleTimeString('es-CO'), pedido: p.numero_pedido || p.numero,
-              cliente: p.nombre_cliente || p.cliente_nombre || '', mesa: p.mesa_nombre || '', tipo: p.tipo_pedido || p.tipo || '',
-              vendedor: p.vendedor_nombre || '', producto: it.nombre_producto, categoria: cat[it.producto_id] || 'Sin categoría',
+              fecha: fechaLocal(f), hora: f.toLocaleTimeString('es-CO'), factura: v.folio || v.id, turno: turnoDe(f),
+              producto: it.nombre_producto, categoria: cat[it.producto_id] || 'Sin categoría',
               cantidad: Number(it.cantidad) || 0, precio: Number(it.precio_unitario) || 0,
               subtotal: Number(it.subtotal) || (Number(it.cantidad) || 0) * (Number(it.precio_unitario) || 0),
             })
           }
-          setProgreso(`Leyendo pedidos ${++hecho}/${peds.length}…`)
+          setProgreso(`Leyendo ventas ${++hecho}/${ventas.length}…`)
         }
+      }
+      function turnoDe(d) {
+        const t = turnos.find(x => d.getTime() >= new Date(x.fecha_apertura).getTime() && d.getTime() <= (x.fecha_cierre ? new Date(x.fecha_cierre).getTime() : Infinity))
+        return t ? t.id : ''
       }
       await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()])
       out.sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))
@@ -88,11 +110,12 @@ export default function VentasDetalladas() {
       ...[...cm.entries()].sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => [k, v[0], v[1]])])
     rc['!cols'] = [{ wch: 28 }, { wch: 18 }, { wch: 16 }]
     XLSX.utils.book_append_sheet(wb, rc, 'Por categoría')
-    const rd = XLSX.utils.aoa_to_sheet([['Fecha', 'Hora', 'Pedido', 'Cliente', 'Mesa', 'Tipo', 'Vendedor', 'Producto', 'Categoría', 'Cantidad', 'Precio unitario', 'Subtotal'],
-      ...filtradas.map(l => [l.fecha, l.hora, l.pedido, l.cliente, l.mesa, l.tipo, l.vendedor, l.producto, l.categoria, l.cantidad, l.precio, l.subtotal])])
-    rd['!cols'] = [{ wch: 12 }, { wch: 12 }, { wch: 8 }, { wch: 22 }, { wch: 12 }, { wch: 12 }, { wch: 16 }, { wch: 34 }, { wch: 20 }, { wch: 9 }, { wch: 14 }, { wch: 12 }]
+    const rd = XLSX.utils.aoa_to_sheet([['Fecha', 'N° Factura', 'Producto', 'Cantidad', 'Total'],
+      ...filtradas.map(l => [l.fecha, l.factura, l.producto, l.cantidad, l.subtotal])])
+    rd['!cols'] = [{ wch: 12 }, { wch: 14 }, { wch: 38 }, { wch: 10 }, { wch: 14 }]
     XLSX.utils.book_append_sheet(wb, rd, 'Detalle')
-    XLSX.writeFile(wb, `Ventas_detalladas_${desde}_a_${hasta}${categoria ? '_' + categoria.replace(/\W+/g, '_') : ''}.xlsx`)
+    wb.SheetNames.unshift(wb.SheetNames.pop())
+    XLSX.writeFile(wb, `Ventas_detalladas${turnoSel ? '_turno_' + turnoSel : ''}_${desde}_a_${hasta}${categoria ? '_' + categoria.replace(/\W+/g, '_') : ''}.xlsx`)
   }
 
   return (
@@ -103,6 +126,11 @@ export default function VentasDetalladas() {
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 16 }}>
         <div className="form-group" style={{ margin: 0 }}><label className="label">Desde</label><input className="input" type="date" value={desde} onChange={e => setDesde(e.target.value)} /></div>
         <div className="form-group" style={{ margin: 0 }}><label className="label">Hasta</label><input className="input" type="date" value={hasta} onChange={e => setHasta(e.target.value)} /></div>
+        <div className="form-group" style={{ margin: 0 }}><label className="label">Turno</label>
+          <select className="select" value={turnoSel} onChange={e => elegirTurno(e.target.value)}>
+            <option value="">Todos los turnos</option>
+            {turnos.map(t => <option key={t.id} value={t.id}>Turno #{t.id} — {new Date(t.fecha_apertura).toLocaleDateString('es-CO')}{t.fecha_cierre ? '' : ' (abierto)'}</option>)}
+          </select></div>
         <button className="btn btn-primary" disabled={!!progreso} onClick={consultar}>{progreso || 'Consultar'}</button>
         {lineas && <>
           <div className="form-group" style={{ margin: 0 }}><label className="label">Categoría</label>
@@ -114,7 +142,7 @@ export default function VentasDetalladas() {
       </div>
       {lineas && (
         <>
-          <p style={{ color: 'var(--text3)', fontSize: 13 }}>{nPedidos} pedidos liquidados · {totU} unidades · {fmt(totV)}</p>
+          <p style={{ color: 'var(--text3)', fontSize: 13 }}>{nPedidos} ventas · {totU} unidades · {fmt(totV)}</p>
           {!resumen.length ? <p>No hay ventas en ese rango.</p> : (
             <div style={{ overflowX: 'auto' }}>
               <table>
