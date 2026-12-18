@@ -58,12 +58,12 @@ export default function VentasDetalladas() {
         while (cola.length) {
           const v = cola.shift()
           const f = new Date(v.created_at)
-          let det = []
-          if (v.pedido_id) { try { det = (await api.getPedido(v.pedido_id)).data?.detalle || [] } catch {} }
+          let det = [], cliente = v.cliente_nombre || ''
+          if (v.pedido_id) { try { const pr = (await api.getPedido(v.pedido_id)).data || {}; det = pr.detalle || []; cliente = cliente || pr.nombre_cliente || pr.cliente_nombre || '' } catch {} }
           if (!det.length) det = [{ nombre_producto: '(sin detalle)', cantidad: 1, subtotal: v.total, precio_unitario: v.total }]
           for (const it of det) {
             out.push({
-              fecha: fechaLocal(f), hora: f.toLocaleTimeString('es-CO'), factura: v.folio || v.id, turno: turnoDe(f),
+              fecha: fechaLocal(f), hora: f.toLocaleTimeString('es-CO'), factura: v.folio || v.id, cliente, vid: v.id, turno: turnoDe(f),
               producto: it.nombre_producto, categoria: cat[it.producto_id] || 'Sin categoría',
               cantidad: Number(it.cantidad) || 0, precio: Number(it.precio_unitario) || 0,
               subtotal: Number(it.subtotal) || (Number(it.cantidad) || 0) * (Number(it.precio_unitario) || 0),
@@ -104,15 +104,16 @@ export default function VentasDetalladas() {
       ...resumen.map(r => [r.producto, r.categoria, r.unidades, r.total]), ['TOTAL', '', totU, totV]])
     rp['!cols'] = [{ wch: 38 }, { wch: 22 }, { wch: 18 }, { wch: 16 }]
     XLSX.utils.book_append_sheet(wb, rp, 'Por producto')
-    const cm = new Map()
-    for (const l of filtradas) { const r = cm.get(l.categoria) || [0, 0]; r[0] += l.cantidad; r[1] += l.subtotal; cm.set(l.categoria, r) }
-    const rc = XLSX.utils.aoa_to_sheet([['Categoría', 'Unidades vendidas', 'Total vendido'],
-      ...[...cm.entries()].sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => [k, v[0], v[1]])])
-    rc['!cols'] = [{ wch: 28 }, { wch: 18 }, { wch: 16 }]
-    XLSX.utils.book_append_sheet(wb, rc, 'Por categoría')
-    const rd = XLSX.utils.aoa_to_sheet([['Fecha', 'N° Factura', 'Producto', 'Cantidad', 'Total'],
-      ...filtradas.map(l => [l.fecha, l.factura, l.producto, l.cantidad, l.subtotal])])
-    rd['!cols'] = [{ wch: 12 }, { wch: 14 }, { wch: 38 }, { wch: 10 }, { wch: 14 }]
+    // Agrupado por servicio (factura): todas las líneas de una factura juntas, con una fila en blanco entre facturas
+    const grupos = new Map()
+    for (const l of filtradas) { const g = grupos.get(l.vid) || []; g.push(l); grupos.set(l.vid, g) }
+    const filas = []
+    for (const g of grupos.values()) {
+      for (const l of g) filas.push([l.fecha, l.factura, l.cliente, l.producto, l.cantidad, l.subtotal])
+      filas.push([])
+    }
+    const rd = XLSX.utils.aoa_to_sheet([['Fecha', 'N° Factura', 'Cliente', 'Producto', 'Cantidad', 'Total'], ...filas])
+    rd['!cols'] = [{ wch: 12 }, { wch: 14 }, { wch: 24 }, { wch: 38 }, { wch: 10 }, { wch: 14 }]
     XLSX.utils.book_append_sheet(wb, rd, 'Detalle')
     wb.SheetNames.unshift(wb.SheetNames.pop())
     XLSX.writeFile(wb, `Ventas_detalladas${turnoSel ? '_turno_' + turnoSel : ''}_${desde}_a_${hasta}${categoria ? '_' + categoria.replace(/\W+/g, '_') : ''}.xlsx`)
