@@ -5,6 +5,7 @@ import 'jspdf-autotable'
 import { api, fmt, fmtF, fechaLocal, sumarDias } from '../../lib/api'
 import { useToast } from '../../hooks/useToast'
 import { downloadCuadrePDF, downloadFacturaPDF } from '../../lib/pdfHelpers'
+import VentasDetalladas from './VentasDetalladas'
 import { codificarDescripcionGasto, parseGasto, desgloseCaja, ventasDelTurno } from '../../lib/cajaMetodos'
 
 export default function CajaAdmin() {
@@ -299,8 +300,11 @@ export default function CajaAdmin() {
         <div style={{ display: 'flex', gap: 8 }}>
           <button className={`btn ${activeTab === 'operacion' ? 'btn-primary' : ''}`} onClick={() => setActiveTab('operacion')}>Operación</button>
           <button className={`btn ${activeTab === 'historico' ? 'btn-primary' : ''}`} onClick={() => setActiveTab('historico')}>Historial de Cierres</button>
+          <button className={`btn ${activeTab === 'ventas' ? 'btn-primary' : ''}`} onClick={() => setActiveTab('ventas')}>Ventas detalladas</button>
         </div>
       </div>
+
+      {activeTab === 'ventas' && <VentasDetalladas />}
 
       {activeTab === 'operacion' && (
         <div className="card" style={{ padding: 24 }}>
