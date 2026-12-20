@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { api, fmt } from '../lib/api'
 import { useToast } from '../hooks/useToast'
 import { getTenant, getToken } from '../lib/session'
+import { linkDeshabilitado, sloganLimpio } from '../lib/linkPedidos'
 
 export default function PedidoPage() {
   const { toast, ToastContainer } = useToast()
@@ -154,7 +155,7 @@ export default function PedidoPage() {
           </div>
           <div>
             <h1>{config.nombre_negocio || 'MiRestaurante'}</h1>
-            <p style={{ fontSize: 10, color: 'var(--text3)' }}>{config.slogan || 'Toma de pedidos'}</p>
+            <p style={{ fontSize: 10, color: 'var(--text3)' }}>{sloganLimpio(config.slogan) || 'Toma de pedidos'}</p>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -180,7 +181,7 @@ export default function PedidoPage() {
   )
 
   // Link público deshabilitado por el restaurante: sin sesión iniciada solo se muestra un aviso.
-  if (Number(config.pedidos_publicos) === 0 && !getToken()) return (
+  if (linkDeshabilitado(config) && !getToken()) return (
     <div className="pedido-page">
       {encabezado}
       <div className="pedido-main" style={{ textAlign: 'center', paddingTop: 48 }}>

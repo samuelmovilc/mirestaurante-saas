@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { linkDeshabilitado, sloganLimpio, sloganGuardable } from '../../lib/linkPedidos'
 import { api } from '../../lib/api'
 import { useToast } from '../../hooks/useToast'
 
@@ -47,7 +48,7 @@ export default function ConfigAdmin() {
   useEffect(() => {
     api.getConfig().then(r => {
       const d = r.data || {}
-      setCfg({ nombre_negocio: d.nombre_negocio || '', nit: d.nit || '', telefono: d.telefono || '', ciudad: d.ciudad || '', direccion: d.direccion || '', slogan: d.slogan || '', pedidos_publicos: Number(d.pedidos_publicos) !== 0 })
+      setCfg({ nombre_negocio: d.nombre_negocio || '', nit: d.nit || '', telefono: d.telefono || '', ciudad: d.ciudad || '', direccion: d.direccion || '', slogan: sloganLimpio(d.slogan), pedidos_publicos: !linkDeshabilitado(d) })
       setLogoUrl(d.logo_url || '')
     }).catch(() => {})
   }, [])
@@ -55,7 +56,7 @@ export default function ConfigAdmin() {
   async function guardarConfig() {
     setSaving(true)
     try {
-      await api.updateConfig(cfg)
+      await api.updateConfig({ ...cfg, slogan: sloganGuardable(cfg.slogan, cfg.pedidos_publicos) })
       toast('Configuración guardada')
     } catch (e) { toast(e.message, 'error') }
     finally { setSaving(false) }
