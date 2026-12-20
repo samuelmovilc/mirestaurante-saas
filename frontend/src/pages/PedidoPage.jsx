@@ -220,6 +220,7 @@ export default function PedidoPage() {
       {encabezado}
 
       <div className="pedido-main">
+        <div className="pedido-intro">
         {pestañas}
         <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 4 }}>Tomar pedido</h2>
         <p style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 18 }}>Registra los datos y selecciona los productos.</p>
@@ -230,9 +231,10 @@ export default function PedidoPage() {
             🔒 La caja está cerrada. No se pueden tomar pedidos hasta que el administrador abra la caja.
           </div>
         )}
+        </div>
 
         {/* DATOS */}
-        <div className="card" style={{ marginBottom: 16 }}>
+        <div className="card pedido-datos" style={{ marginBottom: 16 }}>
           <div className="card-header"><h3>Datos del pedido</h3></div>
           <div className="card-body">
             <div className="form-group">
@@ -300,7 +302,7 @@ export default function PedidoPage() {
         </div>
 
         {/* MENÚ */}
-        <div className="card" style={{ marginBottom: 16 }}>
+        <div className="card pedido-menu" style={{ marginBottom: 16 }}>
           <div className="card-header"><h3>Menú</h3></div>
           <div className="card-body">
             <div className="form-group">
@@ -331,7 +333,7 @@ export default function PedidoPage() {
                     <div className="prod-card-body">
                       <div className="prod-card-name">{p.nombre}</div>
                       {p.descripcion && <div className="prod-card-desc">{p.descripcion}</div>}
-                      {p.controla_stock && p.stock > 0 && p.stock <= p.stock_minimo && <div style={{ fontSize: 11, color: 'var(--rd)', fontWeight: 600 }}>Quedan {p.stock}</div>}
+                      {!!p.controla_stock && p.stock > 0 && p.stock <= p.stock_minimo && <div style={{ fontSize: 11, color: 'var(--rd)', fontWeight: 600 }}>Quedan {p.stock}</div>}
                       <div className="prod-card-footer">
                         <div className="prod-card-price">{fmt(p.precio_venta)}</div>
                         {agotado(p)
@@ -347,7 +349,7 @@ export default function PedidoPage() {
         </div>
 
         {/* CARRITO */}
-        <div className="card" style={{ marginBottom: 16 }}>
+        <div className="card pedido-carrito" style={{ marginBottom: 16 }}>
           <div className="card-header">
             <div>
               <h3>Pedido actual</h3>
@@ -361,7 +363,7 @@ export default function PedidoPage() {
             {carrito.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '20px 0', color: 'var(--text3)', fontSize: 13 }}>Agrega productos del menú</div>
             ) : (
-              carrito.map(it => (
+              <div className="carrito-lista">{carrito.map(it => (
                 <div key={it.id} className="carrito-item">
                   <div className="carrito-ctrl">
                     <button onClick={() => cambiarQty(it.id, -1)}>−</button>
@@ -372,7 +374,7 @@ export default function PedidoPage() {
                   <span className="carrito-price">{fmt(it.precio_venta * it.cantidad)}</span>
                   <button className="carrito-remove" onClick={() => quitar(it.id)}>×</button>
                 </div>
-              ))
+              ))}</div>
             )}
 
             <div className="form-group" style={{ marginTop: 14 }}>
@@ -389,6 +391,10 @@ export default function PedidoPage() {
                 <div className="total-bar-amount">{fmt(total)}</div>
               </div>
             )}
+
+            <button className="enviar-inline" onClick={enviarPedido} disabled={enviando || !carrito.length || cajaAbierta === false}>
+              {enviando ? 'Enviando...' : cajaAbierta === false ? '🔒 CAJA CERRADA' : `✓ ENVIAR PEDIDO ${carrito.length ? `(${fmt(total)})` : ''}`}
+            </button>
           </div>
         </div>
 
