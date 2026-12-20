@@ -1,4 +1,5 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
+import { linkDeshabilitado } from '../../lib/linkPedidos'
 import { useAuth } from '../../context/AuthContext'
 import { useEffect, useState } from 'react'
 import { api } from '../../lib/api'
@@ -21,11 +22,13 @@ export default function AdminLayout() {
   const navigate = useNavigate()
   const [logoUrl, setLogoUrl] = useState(null)
   const [nombre, setNombre]   = useState('MiRestaurante')
+  const [linkOff, setLinkOff]  = useState(false) // restaurante que toma pedidos solo desde el panel
 
   useEffect(() => {
     api.getConfig().then(r => {
       if (r.data?.logo_url) setLogoUrl(r.data.logo_url)
       if (r.data?.nombre_negocio) setNombre(r.data.nombre_negocio)
+      setLinkOff(linkDeshabilitado(r.data))
     }).catch(() => {})
   }, [])
 
@@ -67,7 +70,7 @@ export default function AdminLayout() {
             <span>↻<span className="hide-sm"> Actualizar Data</span></span>
           </button>
           
-          <a href={urlFormulario} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <a href={urlFormulario} {...(linkOff ? {} : { target: '_blank', rel: 'noopener noreferrer' })} className="btn btn-primary btn-sm" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 6 }}>
             <span>+ <span className="hide-sm">Tomar&nbsp;</span>Pedido</span>
           </a>
           {usuario && (
