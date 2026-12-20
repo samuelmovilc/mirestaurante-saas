@@ -3,7 +3,7 @@ import MisPedidos from '../components/MisPedidos'
 import { useState, useEffect, useMemo } from 'react'
 import { api, fmt } from '../lib/api'
 import { useToast } from '../hooks/useToast'
-import { getTenant } from '../lib/session'
+import { getTenant, getToken } from '../lib/session'
 
 export default function PedidoPage() {
   const { toast, ToastContainer } = useToast()
@@ -176,6 +176,19 @@ export default function PedidoPage() {
           style={{ flex: 1, padding: '10px 8px', border: 'none', borderRadius: 9, fontWeight: 700, fontSize: 14, cursor: 'pointer',
                    background: vista === k ? 'var(--bg2, #fff)' : 'transparent', color: vista === k ? 'var(--primary)' : 'var(--text3)', boxShadow: vista === k ? '0 1px 4px rgba(0,0,0,.12)' : 'none' }}>{t}</button>
       ))}
+    </div>
+  )
+
+  // Link público deshabilitado por el restaurante: sin sesión iniciada solo se muestra un aviso.
+  if (Number(config.pedidos_publicos) === 0 && !getToken()) return (
+    <div className="pedido-page">
+      {encabezado}
+      <div className="pedido-main" style={{ textAlign: 'center', paddingTop: 48 }}>
+        <div style={{ fontSize: 44, marginBottom: 12 }}>🚫</div>
+        <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 8 }}>Toma de pedidos por link deshabilitada</h2>
+        <p style={{ color: 'var(--text3)', marginBottom: 20 }}>Este restaurante toma los pedidos directamente desde el panel administrativo. Ingresa al panel admin para continuar.</p>
+        <a className="btn btn-primary" href={`/admin${getTenant() ? `?tenant=${encodeURIComponent(getTenant())}` : ''}`} style={{ textDecoration: 'none' }}>⚙️ Ir al panel admin</a>
+      </div>
     </div>
   )
 

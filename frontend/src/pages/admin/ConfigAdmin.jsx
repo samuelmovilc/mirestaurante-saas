@@ -13,7 +13,7 @@ export default function ConfigAdmin() {
   const { toast, ToastContainer } = useToast()
 
   // Config
-  const [cfg, setCfg]         = useState({ nombre_negocio: '', nit: '', telefono: '', ciudad: '', direccion: '', slogan: '' })
+  const [cfg, setCfg]         = useState({ nombre_negocio: '', nit: '', telefono: '', ciudad: '', direccion: '', slogan: '', pedidos_publicos: true })
   const [logoUrl, setLogoUrl] = useState('')
   const [logoInput, setLogoInput] = useState('')
   const [saving, setSaving]   = useState(false)
@@ -47,7 +47,7 @@ export default function ConfigAdmin() {
   useEffect(() => {
     api.getConfig().then(r => {
       const d = r.data || {}
-      setCfg({ nombre_negocio: d.nombre_negocio || '', nit: d.nit || '', telefono: d.telefono || '', ciudad: d.ciudad || '', direccion: d.direccion || '', slogan: d.slogan || '' })
+      setCfg({ nombre_negocio: d.nombre_negocio || '', nit: d.nit || '', telefono: d.telefono || '', ciudad: d.ciudad || '', direccion: d.direccion || '', slogan: d.slogan || '', pedidos_publicos: Number(d.pedidos_publicos) !== 0 })
       setLogoUrl(d.logo_url || '')
     }).catch(() => {})
   }, [])
@@ -207,6 +207,13 @@ export default function ConfigAdmin() {
                 <div className="form-group" style={{ gridColumn: '1/-1', marginBottom: 0 }}>
                   <label className="label">Eslogan</label>
                   <input className="input" value={cfg.slogan} onChange={e => setCfg(c => ({ ...c, slogan: e.target.value }))} />
+                </div>
+                <div className="form-group" style={{ gridColumn: '1/-1', marginBottom: 0 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 600 }}>
+                    <input type="checkbox" checked={!!cfg.pedidos_publicos} onChange={e => setCfg(c => ({ ...c, pedidos_publicos: e.target.checked }))} />
+                    Permitir tomar pedidos desde el link público
+                  </label>
+                  <p style={{ fontSize: 12, color: 'var(--text3)', margin: '4px 0 0' }}>Si lo desactivas, el link de pedidos solo muestra un aviso y los pedidos se toman desde el panel admin (botón "+ Tomar Pedido"). Recuerda dar "Guardar cambios".</p>
                 </div>
               </div>
             </div>

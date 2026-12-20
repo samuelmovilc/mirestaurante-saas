@@ -29,7 +29,7 @@ const EXPECTED = {
     telefono:    'VARCHAR(40) NULL',
     direccion:   'VARCHAR(200) NULL',
   },
-  configuracion: { slogan: 'VARCHAR(200) NULL' },
+  configuracion: { slogan: 'VARCHAR(200) NULL', pedidos_publicos: 'TINYINT(1) NOT NULL DEFAULT 1' },
   categorias: {
     orden:  'INT NULL DEFAULT 0',
     activo: 'TINYINT(1) NULL DEFAULT 1',

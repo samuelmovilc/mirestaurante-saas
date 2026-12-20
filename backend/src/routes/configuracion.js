@@ -15,7 +15,7 @@ router.put('/', authMiddleware, soloAdmin, async (req, res) => {
     // imprimir_auto/mostrar_costos se reseteaban a 0, y el eslogan no se guardaba).
     const b = req.body || {}
     const texto = ['nombre_negocio', 'nit', 'telefono', 'ciudad', 'direccion', 'slogan']
-    const flags = ['imprimir_auto', 'mostrar_costos']
+    const flags = ['imprimir_auto', 'mostrar_costos', 'pedidos_publicos']
     const cols = [], vals = []
     for (const k of texto) if (b[k] !== undefined) { cols.push(k); vals.push(String(b[k] ?? '').trim() || null) }
     for (const k of flags) if (b[k] !== undefined) { cols.push(k); vals.push(b[k] ? 1 : 0) }

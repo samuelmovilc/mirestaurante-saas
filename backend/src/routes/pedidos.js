@@ -1,5 +1,6 @@
 const express = require('express')
 const { authMiddleware } = require('../middleware/auth')
+const jwt = require('jsonwebtoken')
 const { descontar, devolverPedido } = require('../stock')
 const router = express.Router()
 
@@ -159,6 +160,17 @@ router.post('/', async (req, res) => {
   const pool = req.tenantPool
   const conn = await pool.getConnection()
   try {
+    // Link público deshabilitado: solo se aceptan pedidos con sesión iniciada de este restaurante (panel admin).
+    const [[cfgPub]] = await conn.query('SELECT pedidos_publicos FROM configuracion WHERE id = 1 LIMIT 1')
+    if (cfgPub && Number(cfgPub.pedidos_publicos) === 0) {
+      let ok = false
+      try {
+        const h = req.headers.authorization || ''
+        const pl = jwt.verify(h.startsWith('Bearer ') ? h.slice(7) : '', process.env.JWT_SECRET)
+        ok = !req.tenant || pl.tenant === req.tenant.slug
+      } catch {}
+      if (!ok) return res.status(403).json({ success: false, error: { code: 'LINK_DESHABILITADO', message: 'La toma de pedidos por link está deshabilitada. Ingresa al panel admin para tomar pedidos.' } })
+    }
     // Regla: no se toman pedidos con la caja cerrada.
     const [abiertos] = await conn.query('SELECT id FROM turnos_caja WHERE estado = "abierto" LIMIT 1')
     if (!abiertos.length) {
