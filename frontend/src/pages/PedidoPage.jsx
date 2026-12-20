@@ -157,9 +157,13 @@ export default function PedidoPage() {
             <p style={{ fontSize: 10, color: 'var(--text3)' }}>{config.slogan || 'Toma de pedidos'}</p>
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--text2)' }}>
-          <div className="online-dot" />
-          ONLINE
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <a className="btn btn-ghost btn-sm" href={`/admin${getTenant() ? `?tenant=${encodeURIComponent(getTenant())}` : ''}`}
+            style={{ fontSize: 12, padding: '5px 10px', textDecoration: 'none', whiteSpace: 'nowrap' }}>⚙️ Panel admin</a>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--text2)' }}>
+            <div className="online-dot" />
+            ONLINE
+          </div>
         </div>
       </header>
   )
