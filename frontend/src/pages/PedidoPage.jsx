@@ -127,6 +127,7 @@ export default function PedidoPage() {
         })),
       })
       toast(`Pedido #${res.data.numero_pedido} enviado — Total: ${fmt(res.data.total)}`, 'success', 4000)
+      if (embebido) { try { window.parent.postMessage({ tipo: 'pedido-creado', numero: res.data.numero_pedido }, window.location.origin) } catch {} }
       setCarrito([])
       setCliente(DEFAULT_CLIENTE)
       revisarMesas()
@@ -147,7 +148,8 @@ export default function PedidoPage() {
 
   if (loading) return <div className="loading-page"><div className="spinner" /></div>
 
-  const encabezado = (
+  const embebido = new URLSearchParams(window.location.search).get('embed') === '1' // dentro del pop-up del panel admin
+  const encabezado = embebido ? null : (
       <header className="pedido-header">
         <div className="pedido-logo">
           <div className="pedido-logo-img">

@@ -22,6 +22,8 @@ export default function AdminLayout() {
   const navigate = useNavigate()
   const [logoUrl, setLogoUrl] = useState(null)
   const [nombre, setNombre]   = useState('MiRestaurante')
+  const [popup, setPopup]     = useState(false)  // formulario de pedidos como pop-up (restaurantes sin link público)
+  const [refrescar, setRefrescar] = useState(0)
   const [linkOff, setLinkOff]  = useState(false) // restaurante que toma pedidos solo desde el panel
 
   useEffect(() => {
@@ -30,6 +32,15 @@ export default function AdminLayout() {
       if (r.data?.nombre_negocio) setNombre(r.data.nombre_negocio)
       setLinkOff(linkDeshabilitado(r.data))
     }).catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    function alMensaje(e) {
+      if (e.origin !== window.location.origin || e.data?.tipo !== 'pedido-creado') return
+      setTimeout(() => { setPopup(false); setRefrescar(n => n + 1) }, 900)
+    }
+    window.addEventListener('message', alMensaje)
+    return () => window.removeEventListener('message', alMensaje)
   }, [])
 
   function handleLogout() {
@@ -70,7 +81,7 @@ export default function AdminLayout() {
             <span>↻<span className="hide-sm"> Actualizar Data</span></span>
           </button>
           
-          <a href={urlFormulario} {...(linkOff ? {} : { target: '_blank', rel: 'noopener noreferrer' })} className="btn btn-primary btn-sm" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <a href={urlFormulario} {...(linkOff ? { onClick: (e) => { e.preventDefault(); setPopup(true) } } : { target: '_blank', rel: 'noopener noreferrer' })} className="btn btn-primary btn-sm" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 6 }}>
             <span>+ <span className="hide-sm">Tomar&nbsp;</span>Pedido</span>
           </a>
           {usuario && (
@@ -86,8 +97,19 @@ export default function AdminLayout() {
       </header>
 
       <main className="main-content">
-        <Outlet />
+        <div key={refrescar}><Outlet /></div>
       </main>
+      {popup && (
+        <div onClick={() => setPopup(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.55)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', background: 'var(--bg2, #fff)', width: 'min(560px, 100vw)', height: 'min(94vh, 100dvh)', borderRadius: 14, overflow: 'hidden', boxShadow: '0 10px 40px rgba(0,0,0,.35)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', borderBottom: '1px solid var(--border)' }}>
+              <strong>Tomar pedido</strong>
+              <button onClick={() => setPopup(false)} aria-label="Cerrar" className="btn btn-ghost btn-sm">✕ Cerrar</button>
+            </div>
+            <iframe title="Tomar pedido" src={`${urlFormulario}${urlFormulario.includes('?') ? '&' : '?'}embed=1`} style={{ flex: 1, width: '100%', border: 0 }} />
+          </div>
+        </div>
+      )}
     </div>
   )
 }
