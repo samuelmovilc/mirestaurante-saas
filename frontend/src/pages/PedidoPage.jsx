@@ -3,7 +3,7 @@ import MisPedidos from '../components/MisPedidos'
 import { useState, useEffect, useMemo } from 'react'
 import { api, fmt } from '../lib/api'
 import { useToast } from '../hooks/useToast'
-import { getTenant, getToken } from '../lib/session'
+import { getTenant, getToken, urlConTenant } from '../lib/session'
 import { linkDeshabilitado, sloganLimpio } from '../lib/linkPedidos'
 
 export default function PedidoPage() {
@@ -161,7 +161,7 @@ export default function PedidoPage() {
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <a className="btn btn-ghost btn-sm" href={`/admin${getTenant() ? `?tenant=${encodeURIComponent(getTenant())}` : ''}`}
+          <a className="btn btn-ghost btn-sm" href={urlConTenant('/admin')}
             style={{ fontSize: 12, padding: '5px 10px', textDecoration: 'none', whiteSpace: 'nowrap' }}>{getToken() ? '← Volver al panel' : '⚙️ Panel admin'}</a>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--text2)' }}>
             <div className="online-dot" />
@@ -190,7 +190,7 @@ export default function PedidoPage() {
         <div style={{ fontSize: 44, marginBottom: 12 }}>🚫</div>
         <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 8 }}>Toma de pedidos por link deshabilitada</h2>
         <p style={{ color: 'var(--text3)', marginBottom: 20 }}>Este restaurante toma los pedidos directamente desde el panel administrativo. Ingresa al panel admin para continuar.</p>
-        <a className="btn btn-primary" href={`/admin${getTenant() ? `?tenant=${encodeURIComponent(getTenant())}` : ''}`} style={{ textDecoration: 'none' }}>⚙️ Ir al panel admin</a>
+        <a className="btn btn-primary" href={urlConTenant('/admin')} style={{ textDecoration: 'none' }}>⚙️ Ir al panel admin</a>
       </div>
     </div>
   )

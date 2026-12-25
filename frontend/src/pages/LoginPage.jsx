@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { getTenant } from '../lib/session'
+import { getTenant, urlConTenant } from '../lib/session'
 
 export default function LoginPage() {
   const { login } = useAuth()
@@ -17,7 +17,7 @@ export default function LoginPage() {
     setLoading(true)
     try {
       await login(username.trim(), password)
-      navigate('/admin')
+      navigate(urlConTenant('/admin'))
     } catch (err) {
       setError(err.message || 'Credenciales incorrectas')
     } finally {

@@ -28,14 +28,23 @@ const limpio = t => String(t || '').trim().toLowerCase()
 })()
 
 // Restaurante de ESTA pestaña.
+let enMemoria = '' // respaldo si el navegador bloquea el almacenamiento (navegadores embebidos, modo privado)
 export function getTenant() {
   const fromUrl = limpio(new URLSearchParams(window.location.search).get('tenant'))
-  if (fromUrl) { ss.set('tenant', fromUrl); ls.set('tenant', fromUrl); return fromUrl }
+  if (fromUrl) { enMemoria = fromUrl; ss.set('tenant', fromUrl); ls.set('tenant', fromUrl); return fromUrl }
   const tab = limpio(ss.get('tenant'))
-  if (tab) return tab
+  if (tab) { enMemoria = tab; return tab }
+  if (enMemoria) return enMemoria
   const ultimo = limpio(ls.get('tenant'))
-  if (ultimo) ss.set('tenant', ultimo)
+  if (ultimo) { enMemoria = ultimo; ss.set('tenant', ultimo) }
   return ultimo
+}
+
+// Dirección interna que SIEMPRE lleva el restaurante al final (?tenant=...), p. ej. urlConTenant('/admin').
+export function urlConTenant(ruta) {
+  const t = getTenant()
+  if (!t) return ruta
+  return `${ruta}${ruta.includes('?') ? '&' : '?'}tenant=${encodeURIComponent(t)}`
 }
 
 // Restaurante al que pertenece un token (el backend lo firma dentro del token).
